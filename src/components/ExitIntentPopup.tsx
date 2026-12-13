@@ -26,9 +26,9 @@ export default function ExitIntentPopup() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
       <div className="fixed inset-0" onClick={closeExitPopup} />
-      <div className="relative z-10 grid w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-2">
+      <div className="animate-modal-pop relative z-10 grid w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl md:grid-cols-2">
         <button
           type="button"
           onClick={closeExitPopup}

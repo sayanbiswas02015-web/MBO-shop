@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, SlidersHorizontal, Truck, X } from "lucide-react";
-import { CATEGORIES, formatINR } from "@/data/catalog";
+import { formatINR } from "@/data/catalog";
 import { useStore } from "@/context/StoreContext";
 import CategoryStoryStrip from "./CategoryStoryStrip";
 import ProductCard from "./ProductCard";
@@ -16,7 +16,7 @@ interface ShopViewProps {
 type SortKey = "default" | "popular" | "latest" | "price-asc" | "price-desc";
 
 export default function ShopView({ initialCategorySlug }: ShopViewProps) {
-  const { products } = useStore();
+  const { products, categories } = useStore();
   const searchParams = useSearchParams();
   const initialSort = (searchParams.get("sort") as SortKey) || "default";
 
@@ -34,8 +34,8 @@ export default function ShopView({ initialCategorySlug }: ShopViewProps) {
 
   const perPage = desktopCols === 6 ? 12 : 8;
 
-  const parentCategories = CATEGORIES.filter((c) => !c.parentSlug && c.slug !== "sale");
-  const plantSubs = CATEGORIES.filter((c) => c.parentSlug === "aquatic-plants");
+  const parentCategories = categories.filter((c) => !c.parentSlug && c.slug !== "sale" && c.isVisible !== false);
+  const plantSubs = categories.filter((c) => c.parentSlug === "aquatic-plants" && c.isVisible !== false);
 
   const getCategoryCount = (slug: string) => {
     if (slug === "sale") return products.filter((p) => p.salePrice < p.regularPrice).length;
@@ -91,7 +91,7 @@ export default function ShopView({ initialCategorySlug }: ShopViewProps) {
   const safePage = Math.min(currentPage, totalPages);
   const paginated = filteredProducts.slice((safePage - 1) * perPage, safePage * perPage);
 
-  const activeCategoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
+  const activeCategoryObj = categories.find((c) => c.slug === selectedCategory);
   const recentProducts = products.slice(0, 4);
 
   const colGridClass = {
@@ -342,21 +342,21 @@ export default function ShopView({ initialCategorySlug }: ShopViewProps) {
       <CategoryStoryStrip activeSlug={selectedCategory !== "all" ? selectedCategory : undefined} />
 
       {/* Page Header */}
-      <div className="border-b border-slate-100 bg-[#F5F7FA]">
-        <div className="mx-auto max-w-[1400px] px-4 py-6">
+      <div className="border-b border-slate-200/70 bg-gradient-to-r from-[#F0F7FF] via-[#F8FAFC] to-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-7">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <Link href="/" className="hover:text-[#111111]">
+            <Link href="/" className="hover:text-[#0F172A]">
               Home
             </Link>
             <span>/</span>
-            <span className="font-semibold text-[#111111]">
+            <span className="font-bold text-[#0F172A]">
               {activeCategoryObj ? activeCategoryObj.name : "Our Store"}
             </span>
           </div>
-          <h1 className="mt-2 font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+          <h1 className="mt-2 font-[family-name:var(--font-outfit)] text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
             {activeCategoryObj ? activeCategoryObj.name : "MBO Aquarium Store"}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
             {activeCategoryObj
               ? activeCategoryObj.description
               : "Explore healthy farm-conditioned ornamental fish, shrimp, snails, crayfish, submerged aquatic plants, fish food & supplies."}
@@ -367,7 +367,7 @@ export default function ShopView({ initialCategorySlug }: ShopViewProps) {
       {/* Main Content */}
       <div className="mx-auto max-w-[1400px] px-4 py-8">
         {/* Filter & View Toolbar */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               type="button"

@@ -13,6 +13,7 @@ import {
   Maximize2,
   MessageCircle,
   Minus,
+  Play,
   Plus,
   Scale,
   Share2,
@@ -23,10 +24,11 @@ import {
   X,
 } from "lucide-react";
 import { Product, ProductReview } from "@/types/store";
-import { PRODUCTS, discountPercent, formatINR } from "@/data/catalog";
+import { discountPercent, formatINR } from "@/data/catalog";
 import { STORE_INFO } from "@/data/policies";
 import { useStore } from "@/context/StoreContext";
 import ProductCard from "./ProductCard";
+import ProductVideoPlayer from "./ProductVideoPlayer";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -40,10 +42,16 @@ export default function ProductDetailClient({
   nextProduct,
 }: ProductDetailClientProps) {
   const router = useRouter();
-  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, showToast } =
+  const { user, products, addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare, showToast } =
     useStore();
 
+  const variations = product.variations || [];
+  const defaultVar = variations.find((v) => v.stock > 0) || variations[0];
+  const [selectedVarId, setSelectedVarId] = useState<string | undefined>(defaultVar?.id);
+  const selectedVar = variations.find((v) => v.id === selectedVarId);
+
   const [activeImg, setActiveImg] = useState(0);
+  const [showVideo, setShowVideo] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState<"care" | "shipping" | "reviews">("care");
@@ -58,6 +66,70 @@ export default function ProductDetailClient({
   const [revComment, setRevComment] = useState("");
   const [askMsg, setAskMsg] = useState("");
 
+  // Out-of-stock requisition / request state
+  const [reqQty, setReqQty] = useState("2");
+  const [reqDate, setReqDate] = useState("");
+  const [reqName, setReqName] = useState("");
+  const [reqPhone, setReqPhone] = useState("");
+  const [reqEmail, setReqEmail] = useState("");
+  const [reqNote, setReqNote] = useState("");
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [reqSentMsg, setReqSentMsg] = useState("");
+
+  useEffect(() => {
+    const d = new Date(Date.now() + 3 * 86400000);
+    setReqDate((prev) => prev || d.toISOString().slice(0, 10));
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    setReqName((v) => v || user.name || "");
+    setReqPhone((v) => v || user.phone || "");
+    setReqEmail((v) => v || user.email || "");
+  }, [user]);
+
+  const handleSubmitStockRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      showToast("Please sign in to submit a stock request.");
+      const nextUrl =
+        typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/";
+      router.push(`/my-account?next=${encodeURIComponent(nextUrl)}`);
+      return;
+    }
+    setReqSentMsg("");
+    setReqSubmitting(true);
+    try {
+      const res = await fetch("/api/stock-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          productName: product.name,
+          variationLabel: selectedVar ? selectedVar.label : product.unitLabel,
+          requestedQty: Math.max(1, Number(reqQty) || 1),
+          neededDate: reqDate,
+          customerName: reqName,
+          customerPhone: reqPhone,
+          customerEmail: reqEmail,
+          note: reqNote,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        showToast(json.error || "Could not send stock request.");
+        return;
+      }
+      setReqSentMsg(
+        `Request sent! We will contact you before ${reqDate} regarding ${reqQty} unit(s) of ${product.name}.`
+      );
+      setReqNote("");
+      showToast("Stock requisition sent to MBO Admin!");
+    } finally {
+      setReqSubmitting(false);
+    }
+  };
+
   const ctaSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,19 +142,22 @@ export default function ProductDetailClient({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isSoldOut = product.stock <= 0;
-  const pct = discountPercent(product.regularPrice, product.salePrice);
+  const activeRegularPrice = selectedVar ? selectedVar.regularPrice : product.regularPrice;
+  const activeSalePrice = selectedVar ? selectedVar.sellingPrice : product.salePrice;
+  const activeStock = selectedVar ? selectedVar.stock : product.stock;
+  const isSoldOut = activeStock <= 0;
+  const pct = discountPercent(activeRegularPrice, activeSalePrice);
   const wished = isInWishlist(product.id);
   const compared = isInCompare(product.id);
-  const dynamicTotal = product.salePrice * qty;
+  const dynamicTotal = activeSalePrice * qty;
 
-  const related = PRODUCTS.filter(
-    (p) => p.id !== product.id && (p.categorySlug === product.categorySlug || p.isPopular)
-  ).slice(0, 6);
+  const related = products
+    .filter((p) => p.id !== product.id && (p.categorySlug === product.categorySlug || p.isPopular))
+    .slice(0, 6);
 
   const handleBuyNow = () => {
     if (isSoldOut) return;
-    addToCart(product.id, qty, false);
+    if (!addToCart(product.id, qty, false, selectedVar?.id)) return;
     router.push("/checkout");
   };
 
@@ -120,18 +195,18 @@ export default function ProductDetailClient({
   return (
     <div className="bg-white pb-16">
       {/* Top Strip: Breadcrumbs + Prev/Next Product Arrows */}
-      <div className="border-b border-slate-100 bg-[#F5F7FA]">
+      <div className="border-b border-slate-200/70 bg-gradient-to-r from-[#F8FAFC] to-white">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3.5 text-xs">
           <nav className="flex flex-wrap items-center gap-1.5 text-slate-500" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-[#111111]">
+            <Link href="/" className="hover:text-[#0F172A]">
               Home
             </Link>
             <span>&gt;</span>
-            <Link href={`/product-category/${product.categorySlug}`} className="hover:text-[#111111]">
+            <Link href={`/product-category/${product.categorySlug}`} className="hover:text-[#0F172A]">
               {product.categoryName}
             </Link>
             <span>&gt;</span>
-            <span className="font-semibold text-[#111111]">{product.name}</span>
+            <span className="font-bold text-[#0F172A]">{product.name}</span>
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -139,7 +214,7 @@ export default function ProductDetailClient({
               href={`/product/${prevProduct.slug}`}
               title={`Previous: ${prevProduct.name}`}
               aria-label="Previous product"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-[#111111] hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-[#0F172A] hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
@@ -147,7 +222,7 @@ export default function ProductDetailClient({
               href={`/product/${nextProduct.slug}`}
               title={`Next: ${nextProduct.name}`}
               aria-label="Next product"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-[#111111] hover:text-white"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:bg-[#0F172A] hover:text-white"
             >
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -165,9 +240,12 @@ export default function ProductDetailClient({
                 <button
                   key={`${img}-${idx}`}
                   type="button"
-                  onClick={() => setActiveImg(idx)}
+                  onClick={() => {
+                    setActiveImg(idx);
+                    setShowVideo(false);
+                  }}
                   className={`relative aspect-[2/3] w-16 overflow-hidden rounded-lg border-2 transition sm:w-20 ${
-                    activeImg === idx
+                    !showVideo && activeImg === idx
                       ? "border-[#0F172A] ring-2 ring-[#1E3A8A]/20"
                       : "border-slate-200 opacity-75 hover:opacity-100"
                   }`}
@@ -175,17 +253,61 @@ export default function ProductDetailClient({
                   <img src={img} alt={`${product.name} view ${idx + 1}`} className="h-full w-full object-cover" />
                 </button>
               ))}
+              {product.videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setShowVideo(true)}
+                  aria-label={`Play video for ${product.name}`}
+                  className={`relative aspect-[2/3] w-16 overflow-hidden rounded-lg border-2 bg-slate-900 transition sm:w-20 ${
+                    showVideo
+                      ? "border-[#0F172A] ring-2 ring-[#1E3A8A]/20"
+                      : "border-slate-200 opacity-85 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={product.images[0]}
+                    alt={`${product.name} video thumbnail`}
+                    className="h-full w-full object-cover opacity-55"
+                  />
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/25 text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#0F172A] shadow">
+                      <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                    </span>
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider">Video</span>
+                  </span>
+                </button>
+              )}
             </div>
 
-            <div className="relative flex-1 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm">
               <div className="aspect-[2/3] w-full">
-                <img
-                  src={product.images[activeImg]}
-                  alt={product.name}
-                  onClick={() => setLightboxOpen(true)}
-                  className="h-full w-full cursor-zoom-in object-cover"
-                />
+                {showVideo && product.videoUrl ? (
+                  <ProductVideoPlayer
+                    url={product.videoUrl}
+                    title={product.name}
+                    poster={product.images[0]}
+                    className="h-full w-full"
+                    autoPlay
+                  />
+                ) : (
+                  <img
+                    src={product.images[activeImg]}
+                    alt={product.name}
+                    onClick={() => setLightboxOpen(true)}
+                    className="h-full w-full cursor-zoom-in object-cover"
+                  />
+                )}
               </div>
+              {product.videoUrl && !showVideo && (
+                <button
+                  type="button"
+                  onClick={() => setShowVideo(true)}
+                  className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F172A]/90 px-3 py-1.5 text-xs font-bold text-white shadow-md backdrop-blur-sm transition hover:bg-[#1E3A8A]"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Watch Video
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
@@ -230,12 +352,12 @@ export default function ProductDetailClient({
             {/* Pricing */}
             <div className="mt-4 flex flex-wrap items-baseline gap-3">
               <span className="font-[family-name:var(--font-outfit)] text-3xl font-extrabold text-[#16A34A]">
-                {formatINR(product.salePrice)}
+                {formatINR(activeSalePrice)}
               </span>
-              {product.regularPrice > product.salePrice && (
+              {activeRegularPrice > activeSalePrice && (
                 <>
                   <span className="text-lg text-slate-400 line-through">
-                    {formatINR(product.regularPrice)}
+                    {formatINR(activeRegularPrice)}
                   </span>
                   <span className="rounded-full bg-[#DC2626] px-2.5 py-0.5 text-xs font-bold text-white">
                     {pct}% OFF
@@ -243,9 +365,47 @@ export default function ProductDetailClient({
                 </>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Inclusive of taxes · <strong>Chargeable Shipping</strong> calculated at Checkout by State/PIN
+            <p className="mt-1 text-xs font-semibold text-[#DC2626]">
+              Inclusive of taxes · Delivery charges will apply and will be informed before order confirmation via phone call · Max delivery time: 7 days
             </p>
+
+            {/* Size / Variation Selector */}
+            {variations.length > 0 && (
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider text-slate-700">
+                    Select Size / Variation
+                  </span>
+                  <span className="font-semibold text-slate-500">
+                    {selectedVar ? `${selectedVar.stock} in stock` : ""}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {variations.map((v) => {
+                    const isSelected = v.id === selectedVar?.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedVarId(v.id);
+                          setQty(1);
+                        }}
+                        className={`rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
+                          isSelected
+                            ? "border-[#0F172A] bg-[#0F172A] text-white"
+                            : v.stock <= 0
+                            ? "border-slate-200 bg-slate-50 text-slate-400 line-through"
+                            : "border-slate-300 bg-white text-[#111111] hover:border-[#0F172A]"
+                        }`}
+                      >
+                        {v.label} · {formatINR(v.sellingPrice)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <p className="mt-4 text-sm leading-relaxed text-slate-700">{product.shortDescription}</p>
 
@@ -264,7 +424,7 @@ export default function ProductDetailClient({
                   <span className="min-w-8 text-center text-sm font-bold">{qty}</span>
                   <button
                     type="button"
-                    onClick={() => setQty((q) => Math.min(Math.max(1, product.stock), q + 1))}
+                    onClick={() => setQty((q) => Math.min(Math.max(1, activeStock), q + 1))}
                     aria-label="Increase quantity"
                     className="px-3.5 text-slate-600 hover:text-[#111111]"
                   >
@@ -275,8 +435,8 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   disabled={isSoldOut}
-                  onClick={() => addToCart(product.id, qty, true)}
-                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border-2 border-[#111111] bg-white px-5 text-sm font-extrabold text-[#111111] transition hover:bg-[#111111] hover:text-white disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
+                  onClick={() => addToCart(product.id, qty, true, selectedVar?.id)}
+                  className="flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-lg border-2 border-[#111111] bg-white px-4 text-sm font-extrabold text-[#111111] transition hover:bg-[#111111] hover:text-white disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400 sm:px-5"
                 >
                   <ShoppingBag className="h-4 w-4" />
                   {isSoldOut ? "Sold Out" : `Add to Cart - ${formatINR(dynamicTotal)}`}
@@ -319,6 +479,99 @@ export default function ProductDetailClient({
               >
                 {isSoldOut ? "Currently Out of Stock" : "BUY IT NOW"}
               </button>
+
+              {/* Out-of-Stock Send Requisition Option */}
+              {isSoldOut && (
+                <form
+                  onSubmit={handleSubmitStockRequest}
+                  className="rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4 text-xs space-y-3"
+                >
+                  <div>
+                    <h3 className="font-[family-name:var(--font-outfit)] text-sm font-extrabold text-[#0F172A]">
+                      Send Stock Request (Out of Stock Requisition)
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-slate-600">
+                      Need this livestock/item? Enter your required quantity and date needed, and our Kanchrapara farm team will arrange &amp; notify you.
+                    </p>
+                  </div>
+
+                  {reqSentMsg && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 font-bold text-[#16A34A]">
+                      {reqSentMsg}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-bold text-slate-700">Quantity Needed *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        required
+                        value={reqQty}
+                        onChange={(e) => setReqQty(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-bold text-slate-700">Date Needed *</label>
+                      <input
+                        type="date"
+                        required
+                        value={reqDate}
+                        onChange={(e) => setReqDate(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-bold text-slate-700">Your Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={reqName}
+                        onChange={(e) => setReqName(e.target.value)}
+                        placeholder="Full Name"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-bold text-slate-700">Mobile / WhatsApp *</label>
+                      <input
+                        type="tel"
+                        required
+                        maxLength={10}
+                        value={reqPhone}
+                        onChange={(e) => setReqPhone(e.target.value.replace(/\D/g, ""))}
+                        placeholder="10-digit mobile"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <input
+                      type="email"
+                      value={reqEmail}
+                      onChange={(e) => setReqEmail(e.target.value)}
+                      placeholder="Email (optional)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={reqNote}
+                      onChange={(e) => setReqNote(e.target.value)}
+                      placeholder="Note / preferred size (optional)"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={reqSubmitting}
+                    className="w-full rounded-lg bg-[#111111] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#1E3A8A] disabled:opacity-50"
+                  >
+                    {reqSubmitting ? "Sending Request..." : "Send Requisition Request"}
+                  </button>
+                </form>
+              )}
             </div>
 
             {/* Quick Links */}
@@ -369,10 +622,10 @@ export default function ProductDetailClient({
                 <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" />
                 <div>
                   <h3 className="text-xs font-bold text-[#111111]">
-                    Estimated Delivery Within 1–4 Days
+                    Maximum Delivery Time: 7 Days
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Chargeable Shipping · Mon–Thu Live Dispatch from Kanchrapara
+                  <p className="mt-0.5 text-[11px] text-[#DC2626] font-semibold">
+                    Delivery charges apply and will be informed over phone call before order confirmation.
                   </p>
                 </div>
               </div>
@@ -591,13 +844,13 @@ export default function ProductDetailClient({
                 <p className="truncate text-xs font-bold text-[#111111] sm:text-sm">
                   {product.name}
                 </p>
-                <p className="text-xs font-bold text-[#16A34A]">{formatINR(product.salePrice)}</p>
+                <p className="text-xs font-bold text-[#16A34A]">{formatINR(activeSalePrice)}</p>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => addToCart(product.id, qty, true)}
+                onClick={() => addToCart(product.id, qty, true, selectedVar?.id)}
                 className="rounded-lg bg-[#111111] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E3A8A]"
               >
                 Add to Cart
@@ -625,11 +878,22 @@ export default function ProductDetailClient({
           >
             <X className="h-5 w-5" />
           </button>
-          <img
-            src={product.images[activeImg]}
-            alt={product.name}
-            className="max-h-[85vh] max-w-full rounded-xl object-contain"
-          />
+          {showVideo && product.videoUrl ? (
+            <div className="aspect-video w-full max-w-4xl overflow-hidden rounded-xl bg-black">
+              <ProductVideoPlayer
+                url={product.videoUrl}
+                title={product.name}
+                poster={product.images[0]}
+                className="h-full w-full"
+              />
+            </div>
+          ) : (
+            <img
+              src={product.images[activeImg]}
+              alt={product.name}
+              className="max-h-[85vh] max-w-full rounded-xl object-contain"
+            />
+          )}
         </div>
       )}
 

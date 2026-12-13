@@ -4,12 +4,15 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import CustomerLoginGate from "@/components/CustomerLoginGate";
 import { HAPPY_CUSTOMERS, formatINR } from "@/data/catalog";
 import { INDIAN_STATES_SHIPPING, isValidIndianPin } from "@/data/shipping";
 import ProductCard from "@/components/ProductCard";
 
 export default function CartPage() {
   const {
+    user,
+    authChecked,
     products,
     getProduct,
     cart,
@@ -17,11 +20,14 @@ export default function CartPage() {
     cartSavings,
     shippingState,
     shippingPin,
+    radiusCheck,
+    minDeliveryCheck,
     shippingQuote,
     setShippingState,
     setShippingPin,
     couponCode,
     couponDiscount,
+    activeCoupons,
     applyCoupon,
     removeCoupon,
     updateCartQty,
@@ -36,8 +42,8 @@ export default function CartPage() {
   const cartIds = new Set(cart.map((c) => c.productId));
   const crossSells = products.filter((p) => !cartIds.has(p.id) && p.stock > 0).slice(0, 6);
 
-  const shippingFee = cart.length > 0 ? shippingQuote.fee : 0;
-  const grandTotal = Math.max(0, cartSubtotal + shippingFee - couponDiscount);
+  const shippingFee = 0;
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount);
 
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,20 +61,28 @@ export default function CartPage() {
   };
 
   return (
-    <div className="bg-white pb-16">
-      <div className="border-b border-slate-100 bg-[#F5F7FA]">
-        <div className="mx-auto max-w-[1400px] px-4 py-6">
-          <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+    <div className="bg-gradient-to-b from-[#F8FAFC] to-white pb-16">
+      <div className="border-b border-slate-200/70 bg-gradient-to-r from-[#F0F7FF] via-[#F8FAFC] to-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-7">
+          <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
             Shopping Cart
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             Review your items, apply coupon <strong className="text-[#DC2626]">MBO10</strong>, and calculate chargeable Pan-India shipping by State &amp; PIN code.
           </p>
         </div>
       </div>
 
       <div className="mx-auto max-w-[1400px] px-4 py-8">
-        {cart.length === 0 ? (
+        {!authChecked ? (
+          <div className="py-12 text-center text-xs text-slate-500">Checking account session...</div>
+        ) : !user ? (
+          <CustomerLoginGate
+            title="Customer Login Required"
+            description="Sign in or create an MBO customer account to add items to your cart and proceed to checkout."
+            nextPath="/cart"
+          />
+        ) : cart.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FA] p-12 text-center">
             <h2 className="font-[family-name:var(--font-outfit)] text-xl font-bold text-[#111111]">
               Your Aquarium Cart is Empty
@@ -92,9 +106,13 @@ export default function CartPage() {
                 {cart.map((item) => {
                   const p = getProduct(item.productId);
                   if (!p) return null;
+                  const chosenVar = item.variationId
+                    ? p.variations?.find((v) => v.id === item.variationId)
+                    : undefined;
+                  const unitPrice = chosenVar ? chosenVar.sellingPrice : p.salePrice;
                   return (
                     <div
-                      key={item.productId}
+                      key={`${item.productId}-${item.variationId || "base"}`}
                       className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
                     >
                       <Link
@@ -113,19 +131,23 @@ export default function CartPage() {
                           </Link>
                           <button
                             type="button"
-                            onClick={() => removeFromCart(item.productId)}
+                            onClick={() => removeFromCart(item.productId, item.variationId)}
                             aria-label={`Remove ${p.name}`}
                             className="shrink-0 text-slate-400 hover:text-[#DC2626]"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
-                        <p className="text-[11px] text-slate-500">{p.unitLabel}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {chosenVar ? chosenVar.label : item.variationLabel || p.unitLabel}
+                        </p>
                         <div className="mt-2 flex items-center justify-between">
                           <div className="inline-flex items-center rounded-lg border border-slate-200">
                             <button
                               type="button"
-                              onClick={() => updateCartQty(item.productId, item.quantity - 1)}
+                              onClick={() =>
+                                updateCartQty(item.productId, item.quantity - 1, item.variationId)
+                              }
                               aria-label="Decrease quantity"
                               className="p-1.5 text-slate-600"
                             >
@@ -134,7 +156,9 @@ export default function CartPage() {
                             <span className="px-2.5 text-xs font-bold">{item.quantity}</span>
                             <button
                               type="button"
-                              onClick={() => updateCartQty(item.productId, item.quantity + 1)}
+                              onClick={() =>
+                                updateCartQty(item.productId, item.quantity + 1, item.variationId)
+                              }
                               aria-label="Increase quantity"
                               className="p-1.5 text-slate-600"
                             >
@@ -142,7 +166,7 @@ export default function CartPage() {
                             </button>
                           </div>
                           <span className="text-sm font-extrabold text-[#111111]">
-                            {formatINR(p.salePrice * item.quantity)}
+                            {formatINR(unitPrice * item.quantity)}
                           </span>
                         </div>
                       </div>
@@ -167,8 +191,12 @@ export default function CartPage() {
                     {cart.map((item) => {
                       const p = getProduct(item.productId);
                       if (!p) return null;
+                      const chosenVar = item.variationId
+                        ? p.variations?.find((v) => v.id === item.variationId)
+                        : undefined;
+                      const unitPrice = chosenVar ? chosenVar.sellingPrice : p.salePrice;
                       return (
-                        <tr key={item.productId}>
+                        <tr key={`${item.productId}-${item.variationId || "base"}`}>
                           <td className="px-4 py-4">
                             <div className="flex items-center gap-3">
                               <Link
@@ -188,7 +216,9 @@ export default function CartPage() {
                                 >
                                   {p.name}
                                 </Link>
-                                <p className="text-xs text-slate-500">{p.unitLabel}</p>
+                                <p className="text-xs text-slate-500">
+                                  {chosenVar ? chosenVar.label : item.variationLabel || p.unitLabel}
+                                </p>
                                 {p.isLiveStock && (
                                   <span className="mt-1 inline-block rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
                                     Insulated Live Box · Mon–Thu Dispatch
@@ -198,13 +228,15 @@ export default function CartPage() {
                             </div>
                           </td>
                           <td className="px-4 py-4 font-semibold text-slate-700">
-                            {formatINR(p.salePrice)}
+                            {formatINR(unitPrice)}
                           </td>
                           <td className="px-4 py-4">
                             <div className="inline-flex items-center rounded-lg border border-slate-200">
                               <button
                                 type="button"
-                                onClick={() => updateCartQty(item.productId, item.quantity - 1)}
+                                onClick={() =>
+                                  updateCartQty(item.productId, item.quantity - 1, item.variationId)
+                                }
                                 aria-label="Decrease quantity"
                                 className="p-2 text-slate-600 hover:bg-slate-100"
                               >
@@ -213,7 +245,9 @@ export default function CartPage() {
                               <span className="px-3 text-xs font-bold">{item.quantity}</span>
                               <button
                                 type="button"
-                                onClick={() => updateCartQty(item.productId, item.quantity + 1)}
+                                onClick={() =>
+                                  updateCartQty(item.productId, item.quantity + 1, item.variationId)
+                                }
                                 aria-label="Increase quantity"
                                 className="p-2 text-slate-600 hover:bg-slate-100"
                               >
@@ -222,12 +256,12 @@ export default function CartPage() {
                             </div>
                           </td>
                           <td className="px-4 py-4 text-right font-bold text-[#111111]">
-                            {formatINR(p.salePrice * item.quantity)}
+                            {formatINR(unitPrice * item.quantity)}
                           </td>
                           <td className="px-4 py-4 text-right">
                             <button
                               type="button"
-                              onClick={() => removeFromCart(item.productId)}
+                              onClick={() => removeFromCart(item.productId, item.variationId)}
                               aria-label={`Remove ${p.name}`}
                               className="text-slate-400 hover:text-[#DC2626]"
                             >
@@ -255,7 +289,11 @@ export default function CartPage() {
                       type="text"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
-                      placeholder="Enter MBO10 or OCEAN150"
+                      placeholder={
+                        activeCoupons[0]
+                          ? `Enter promo code (e.g. ${activeCoupons[0].code})`
+                          : "Enter promo code"
+                      }
                       className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase outline-none focus:border-[#0F172A]"
                     />
                     <button
@@ -265,6 +303,25 @@ export default function CartPage() {
                       Apply coupon
                     </button>
                   </div>
+                  {activeCoupons.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="font-semibold text-slate-500">Active Promos:</span>
+                      {activeCoupons.map((cpn) => (
+                        <button
+                          key={cpn.code}
+                          type="button"
+                          onClick={() => {
+                            setCouponInput(cpn.code);
+                            applyCoupon(cpn.code);
+                          }}
+                          title={cpn.description}
+                          className="rounded-full border border-blue-200 bg-white px-2.5 py-0.5 font-bold text-[#1E3A8A] hover:bg-blue-50"
+                        >
+                          {cpn.code}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {couponCode && (
                     <div className="mt-2 flex items-center justify-between text-xs text-[#16A34A]">
                       <span>
@@ -343,7 +400,7 @@ export default function CartPage() {
                     >
                       {INDIAN_STATES_SHIPPING.map((s) => (
                         <option key={s.code} value={s.name}>
-                          {s.name} — {formatINR(s.shippingFee)} ({s.estimatedDays})
+                          {s.name}
                         </option>
                       ))}
                     </select>
@@ -371,34 +428,62 @@ export default function CartPage() {
                     {pinError && <p className="mt-1 text-[11px] text-[#DC2626]">{pinError}</p>}
                   </div>
 
-                  <div className="rounded-lg bg-white p-3 text-xs">
-                    <div className="flex justify-between font-bold text-[#111111]">
-                      <span>Chargeable Shipping ({shippingQuote.zone}):</span>
-                      <span className="text-[#1E3A8A]">{formatINR(shippingFee)}</span>
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs space-y-1.5">
+                    <div
+                      className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold ${
+                        radiusCheck.eligible
+                          ? "bg-emerald-50 text-[#16A34A]"
+                          : "bg-red-100 text-[#DC2626]"
+                      }`}
+                    >
+                      {radiusCheck.message}
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Est. Transit: {shippingQuote.estimatedDays} · Includes insulated thermal box &amp; oxygen packing.
+                    <p className="font-extrabold text-[#DC2626]">
+                      Delivery charges will apply and will be informed before order confirmation via phone call.
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Delivery Radius: Free min order within 30 km of Kanchrapara (743145). Over 30 km requires ₹999 minimum order · Max delivery time: 7 days.
                     </p>
                   </div>
                 </form>
 
                 <div className="mt-4 flex items-baseline justify-between">
-                  <span className="text-base font-bold text-[#111111]">Total Payable</span>
+                  <span className="text-base font-bold text-[#111111]">Product Bill Total</span>
                   <span className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#111111]">
                     {formatINR(grandTotal)}
                   </span>
                 </div>
 
-                <Link
-                  href="/checkout"
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#111111] py-3.5 text-sm font-bold text-white transition hover:bg-[#1E3A8A]"
-                >
-                  Proceed to Checkout <ArrowRight className="h-4 w-4" />
-                </Link>
+                {radiusCheck.eligible ? (
+                  <Link
+                    href="/checkout"
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#111111] py-3.5 text-sm font-bold text-white transition hover:bg-[#1E3A8A]"
+                  >
+                    Proceed to Checkout <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : radiusCheck.requiresMinOrder && radiusCheck.amountNeeded > 0 ? (
+                  <div className="mt-5 space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-center text-xs font-bold text-amber-900">
+                    <p>
+                      Location is over 30 km. Minimum order value is{" "}
+                      <strong>{formatINR(radiusCheck.minOrderAmount)}</strong> — add{" "}
+                      <strong className="text-[#DC2626]">{formatINR(radiusCheck.amountNeeded)}</strong> more to avail delivery.
+                    </p>
+                    <Link
+                      href="/shop"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#111111] px-4 py-2 text-xs font-bold text-white hover:bg-[#1E3A8A]"
+                    >
+                      Add More Items ({formatINR(radiusCheck.amountNeeded)} needed) →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-bold text-[#DC2626]">
+                    Enter a valid 6-digit Indian PIN code to proceed to checkout.
+                  </div>
+                )}
 
                 <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                   <ShieldCheck className="h-4 w-4 text-[#16A34A]" />
-                  Prepaid UPI / Cards / NetBanking · Mon–Thu Live Dispatch
+                  Pay by QR / UPI / Cards / COD · 30 km Kanchrapara Delivery
                 </p>
               </div>
             </div>

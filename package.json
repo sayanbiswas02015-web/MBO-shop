@@ -7,20 +7,31 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./tests/alias-register.mjs --test --test-concurrency=1 tests/billing.test.ts tests/forgot-password.test.ts tests/backend.test.ts tests/admin-account.test.ts tests/razorpay.test.ts tests/monthly-reset.test.ts tests/order-radius-whatsapp.test.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@types/leaflet": "^1.9.23",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.19",
+    "jspdf": "^4.2.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.86.0",
     "next": "^16.5.0",
+    "nodemailer": "^10.6.3",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",

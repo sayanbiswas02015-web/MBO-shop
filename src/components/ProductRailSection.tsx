@@ -79,9 +79,9 @@ export default function ProductRailSection({
         </div>
         <Link
           href={seeAllHref}
-          className="inline-flex items-center gap-1 text-sm font-bold text-[#1E3A8A] transition hover:text-[#111111]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-2xs transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-white"
         >
-          {seeAllLabel} <ArrowRight className="h-4 w-4" />
+          {seeAllLabel} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 

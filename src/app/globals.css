@@ -15,12 +15,17 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
   }
   body {
     background-color: #ffffff;
     color: #111111;
     font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
     overflow-x: hidden;
+  }
+  button,
+  a {
+    touch-action: manipulation;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
@@ -36,6 +41,28 @@
   }
 }
 
+@keyframes modal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes drawer-slide-left {
+  0% {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;
@@ -46,6 +73,43 @@
   animation-play-state: paused;
 }
 
+.animate-modal-pop {
+  animation: modal-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: #1e3a8a;
+  color: #ffffff;
+}
+
+html,
+body {
+  cursor: var(--mbo-cursor, auto);
+}
+
+a,
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+label,
+select,
+.cursor-pointer {
+  cursor: var(--mbo-cursor-pointer, pointer) !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="range"]),
+textarea,
+[contenteditable="true"] {
+  cursor: text !important;
+}
+
 /* Hide scrollbars cleanly for horizontal story/product rails */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -53,4 +117,32 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Billing Print Media Rules for A4, 80mm, 58mm Thermal, and Barcode Sticker Sheets */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-only-area {
+    display: block !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body[data-print-mode="THERMAL_80MM"] {
+    width: 80mm !important;
+  }
+  body[data-print-mode="THERMAL_58MM"] {
+    width: 58mm !important;
+  }
 }

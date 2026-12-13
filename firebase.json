@@ -1,0 +1,17 @@
+{
+  "apphosting": {
+    "backendId": "mbo-aquarium",
+    "rootDir": "/",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".next",
+      ".env*",
+      "data/*.sqlite*",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "ezgif-frame-*.jpg",
+      "index.html"
+    ]
+  }
+}

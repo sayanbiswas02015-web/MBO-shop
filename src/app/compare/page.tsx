@@ -4,10 +4,11 @@ import React from "react";
 import Link from "next/link";
 import { Scale, ShoppingBag, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import CustomerLoginGate from "@/components/CustomerLoginGate";
 import { PRODUCTS, formatINR, getProductById } from "@/data/catalog";
 
 export default function ComparePage() {
-  const { compareIds, toggleCompare, addToCart } = useStore();
+  const { user, authChecked, compareIds, toggleCompare, addToCart } = useStore();
   const items = compareIds
     .map((id) => getProductById(id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -26,7 +27,15 @@ export default function ComparePage() {
       </div>
 
       <div className="mx-auto max-w-[1400px] px-4 py-8">
-        {items.length === 0 ? (
+        {!authChecked ? (
+          <div className="py-12 text-center text-xs text-slate-500">Checking account session...</div>
+        ) : !user ? (
+          <CustomerLoginGate
+            title="Customer Login Required"
+            description="Sign in or create an MBO account to compare species and add items directly to your cart."
+            nextPath="/compare"
+          />
+        ) : items.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FA] p-12 text-center">
             <Scale className="mx-auto h-10 w-10 text-slate-400" />
             <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-[#111111]">

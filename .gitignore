@@ -6,8 +6,10 @@
 /out/
 /build
 
-# Local env & debug logs
+# Local env, SQLite database & debug logs
 .env*
+!/\.env.example
+/data/*.sqlite*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

@@ -1,4 +1,4 @@
-import { IndianStateShipping } from "@/types/store";
+import type { IndianStateShipping } from "@/types/store";
 
 export const INDIAN_STATES_SHIPPING: IndianStateShipping[] = [
   { code: "WB", name: "West Bengal", zone: "Local (West Bengal)", shippingFee: 149, estimatedDays: "1–2 Days" },
@@ -80,6 +80,9 @@ export interface CouponRule {
   type: "percent" | "flat";
   value: number;
   minSubtotal: number;
+  maxDiscount?: number | null;
+  isActive?: boolean;
+  expiresAt?: string | null;
 }
 
 export const COUPON_RULES: CouponRule[] = [
@@ -89,6 +92,9 @@ export const COUPON_RULES: CouponRule[] = [
     type: "percent",
     value: 10,
     minSubtotal: 0,
+    maxDiscount: null,
+    isActive: true,
+    expiresAt: null,
   },
   {
     code: "OCEAN150",
@@ -96,10 +102,17 @@ export const COUPON_RULES: CouponRule[] = [
     type: "flat",
     value: 150,
     minSubtotal: 1500,
+    maxDiscount: null,
+    isActive: true,
+    expiresAt: null,
   },
 ];
 
-export function evaluateCoupon(code: string, subtotal: number): {
+export function evaluateCoupon(
+  code: string,
+  subtotal: number,
+  rules: CouponRule[] = COUPON_RULES
+): {
   valid: boolean;
   discount: number;
   message: string;
@@ -109,9 +122,18 @@ export function evaluateCoupon(code: string, subtotal: number): {
   if (!normalized) {
     return { valid: false, discount: 0, message: "Please enter a coupon code." };
   }
-  const rule = COUPON_RULES.find((c) => c.code === normalized);
+  const rule = rules.find((c) => c.code.toUpperCase() === normalized);
   if (!rule) {
-    return { valid: false, discount: 0, message: "Invalid coupon code. Try MBO10 for 10% OFF." };
+    return { valid: false, discount: 0, message: "Invalid or expired promo code." };
+  }
+  if (rule.isActive === false) {
+    return { valid: false, discount: 0, message: `Promo code ${rule.code} is currently inactive.` };
+  }
+  if (rule.expiresAt) {
+    const expMs = new Date(rule.expiresAt).getTime();
+    if (Number.isFinite(expMs) && expMs < Date.now()) {
+      return { valid: false, discount: 0, message: `Promo code ${rule.code} has expired.` };
+    }
   }
   if (subtotal < rule.minSubtotal) {
     return {
@@ -120,13 +142,16 @@ export function evaluateCoupon(code: string, subtotal: number): {
       message: `Minimum order of ₹${rule.minSubtotal} required for ${rule.code}.`,
     };
   }
-  const discount =
+  let discount =
     rule.type === "percent"
       ? Math.round((subtotal * rule.value) / 100)
-      : rule.value;
+      : Math.round(rule.value);
+  if (rule.maxDiscount && rule.maxDiscount > 0) {
+    discount = Math.min(discount, Math.round(rule.maxDiscount));
+  }
   return {
     valid: true,
-    discount: Math.min(discount, subtotal),
+    discount: Math.min(Math.max(0, discount), subtotal),
     message: `${rule.code} applied: ${rule.description}`,
     normalizedCode: rule.code,
   };

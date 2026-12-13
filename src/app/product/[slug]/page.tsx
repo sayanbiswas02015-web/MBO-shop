@@ -1,11 +1,9 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import { PRODUCTS, getProductBySlug } from "@/data/catalog";
+import { listPublicProducts } from "@/lib/store-service";
 import ProductDetailClient from "@/components/ProductDetailClient";
 
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ProductDetailPage({
   params,
@@ -13,14 +11,15 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const idx = PRODUCTS.findIndex((p) => p.slug === slug);
+  const products = listPublicProducts();
+  const idx = products.findIndex((p) => p.slug === slug);
   if (idx === -1) {
     notFound();
   }
 
-  const product = PRODUCTS[idx];
-  const prevProduct = PRODUCTS[(idx - 1 + PRODUCTS.length) % PRODUCTS.length];
-  const nextProduct = PRODUCTS[(idx + 1) % PRODUCTS.length];
+  const product = products[idx];
+  const prevProduct = products[(idx - 1 + products.length) % products.length];
+  const nextProduct = products[(idx + 1) % products.length];
 
   return (
     <ProductDetailClient

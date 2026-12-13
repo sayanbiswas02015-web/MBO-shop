@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import CategoryStoryStrip from "@/components/CategoryStoryStrip";
 import ProductRailSection from "@/components/ProductRailSection";
-import { CATEGORIES, HAPPY_CUSTOMERS } from "@/data/catalog";
+import { HAPPY_CUSTOMERS } from "@/data/catalog";
 import { STORE_INFO } from "@/data/policies";
 import { useStore } from "@/context/StoreContext";
 
@@ -51,7 +51,7 @@ const HERO_SLIDES = [
 ];
 
 export default function HomePage() {
-  const { products } = useStore();
+  const { products, categories } = useStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const catRailRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +71,7 @@ export default function HomePage() {
   const newRow1 = products.filter((p) => p.isNew).slice(0, 6);
   const newRow2 = [...products].reverse().slice(0, 6);
 
-  const carouselCategories = CATEGORIES.filter((c) => !c.parentSlug && c.slug !== "sale");
+  const carouselCategories = categories.filter((c) => !c.parentSlug && c.slug !== "sale" && c.isVisible !== false);
   const slide = HERO_SLIDES[slideIdx];
 
   return (
@@ -80,35 +80,41 @@ export default function HomePage() {
       <CategoryStoryStrip />
 
       {/* Band 2: Full-Width Hero Banner / Slider */}
-      <section className="relative overflow-hidden bg-[#0F172A] text-white">
-        <div className="relative mx-auto min-h-[420px] max-w-[1400px] md:min-h-[490px]">
+      <section className="relative overflow-hidden bg-[#070D19] text-white">
+        <div className="relative mx-auto min-h-[360px] max-w-[1400px] sm:min-h-[450px] md:min-h-[520px]">
           <img
             src={slide.image}
             alt={slide.title}
-            className="absolute inset-0 h-full w-full object-cover opacity-50 transition-opacity duration-700"
+            className="absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-55 transition-all duration-700"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/95 via-[#0F172A]/70 to-[#1E3A8A]/25" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070D19] via-[#0F172A]/80 to-[#0284C7]/20" />
+          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" />
 
-          <div className="relative z-10 flex min-h-[380px] max-w-2xl flex-col justify-center px-5 py-10 pb-16 sm:min-h-[430px] sm:px-8 md:min-h-[490px] md:px-14 md:py-12">
-            <span className="w-fit rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-200 backdrop-blur-sm">
-              {slide.badge}
-            </span>
-            <h1 className="mt-4 font-[family-name:var(--font-outfit)] text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl">
+          <div className="relative z-10 flex min-h-[360px] max-w-2xl flex-col justify-center px-4 py-8 pb-20 sm:min-h-[450px] sm:px-8 sm:py-10 md:min-h-[520px] md:px-14 md:py-12">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-fit rounded-full border border-sky-300/30 bg-sky-400/10 px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-200 backdrop-blur-md sm:text-[11px]">
+                {slide.badge}
+              </span>
+              <span className="w-fit rounded-full border border-[#FACC15]/40 bg-[#FACC15]/15 px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FACC15] backdrop-blur-md sm:text-[11px]">
+                Owner: {STORE_INFO.ownerName}
+              </span>
+            </div>
+            <h1 className="mt-3.5 font-[family-name:var(--font-outfit)] text-2xl font-extrabold leading-[1.08] tracking-tight text-white drop-shadow-sm sm:mt-4 sm:text-4xl md:text-5xl">
               {slide.title}
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-200 sm:text-base">
+            <p className="mt-3 text-xs leading-relaxed text-slate-200/95 sm:mt-4 sm:text-base">
               {slide.subtitle}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href={slide.ctaHref}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#FACC15] px-6 py-3 text-sm font-extrabold text-[#111111] shadow-lg transition hover:bg-yellow-300"
+                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FACC15] to-[#FDE047] px-5 py-3 text-xs font-extrabold text-[#0F172A] shadow-[0_12px_28px_-6px_rgba(250,204,21,0.5)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-6px_rgba(250,204,21,0.65)] sm:px-6 sm:py-3.5 sm:text-sm"
               >
-                {slide.ctaLabel} <ArrowRight className="h-4 w-4" />
+                {slide.ctaLabel} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 href="/shipping-policy"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-4 py-3 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-[11px] font-bold text-white backdrop-blur-md transition hover:border-white/40 hover:bg-white/20 sm:px-5 sm:py-3.5 sm:text-xs"
               >
                 {slide.secondaryLabel}
               </Link>
@@ -211,7 +217,7 @@ export default function HomePage() {
             <Link
               key={cat.slug}
               href={`/product-category/${cat.slug}`}
-              className="group relative w-[44%] shrink-0 snap-start overflow-hidden rounded-xl border border-slate-200 bg-slate-100 sm:w-[29%] md:w-[19%] lg:w-[15.5%]"
+              className="group relative w-[44%] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-300/80 hover:shadow-xl sm:w-[29%] md:w-[19%] lg:w-[15.5%]"
             >
               <div className="aspect-[2/3] w-full overflow-hidden">
                 <img
@@ -220,11 +226,13 @@ export default function HomePage() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/45 to-transparent p-3.5 text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#070D19] via-[#0F172A]/65 to-transparent p-3.5 text-white">
                 <h3 className="font-[family-name:var(--font-outfit)] text-sm font-bold">
                   {cat.name}
                 </h3>
-                <span className="text-[11px] text-sky-200 group-hover:underline">Explore →</span>
+                <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 transition-transform group-hover:translate-x-0.5">
+                  Explore →
+                </span>
               </div>
             </Link>
           ))}
@@ -255,33 +263,33 @@ export default function HomePage() {
 
       {/* Band 6: Mid-Page Promotional Banner */}
       <section className="mx-auto max-w-[1400px] px-4 py-6">
-        <div className="relative overflow-hidden rounded-2xl bg-[#0F172A] text-white shadow-lg">
+        <div className="relative overflow-hidden rounded-3xl border border-sky-900/30 bg-[#070D19] text-white shadow-2xl">
           <img
             src="/images/banners/promo-mid.jpg"
             alt="Exotic Betta & Planted Aquarium Combo Deals"
             className="absolute inset-0 h-full w-full object-cover opacity-45"
           />
-          <div className="relative z-10 grid items-center gap-6 bg-gradient-to-r from-[#0F172A]/95 via-[#1E3A8A]/70 to-transparent p-8 md:grid-cols-2 md:p-12">
+          <div className="relative z-10 grid items-center gap-6 bg-gradient-to-r from-[#070D19]/95 via-[#0F172A]/80 to-[#0284C7]/20 p-8 md:grid-cols-2 md:p-12">
             <div>
-              <span className="inline-block rounded-full bg-[#DC2626] px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
+              <span className="inline-block rounded-full bg-gradient-to-r from-[#DC2626] to-rose-500 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider shadow-sm">
                 Planted Tank &amp; Exotic Combos
               </span>
-              <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-2xl font-extrabold sm:text-4xl">
+              <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-2xl font-extrabold tracking-tight sm:text-4xl">
                 Build Your Living Underwater Ecosystem
               </h2>
-              <p className="mt-2.5 max-w-lg text-sm text-slate-200">
+              <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-slate-200">
                 Pair show-grade Koi Bettas, Cherry Shrimp, and snail-free Anubias &amp; Java Moss. Flat chargeable insulated shipping across India—zero compromise on livestock safety.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/product-category/combos"
-                  className="rounded-lg bg-[#FACC15] px-5 py-2.5 text-sm font-extrabold text-[#111111] transition hover:bg-yellow-300"
+                  className="rounded-xl bg-[#FACC15] px-5 py-2.5 text-sm font-extrabold text-[#0F172A] shadow-lg transition hover:-translate-y-0.5 hover:bg-yellow-300"
                 >
                   Shop Combo Deals
                 </Link>
                 <Link
                   href="/product-category/aquatic-plants"
-                  className="rounded-lg border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
+                  className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
                 >
                   Browse Live Plants
                 </Link>
@@ -292,11 +300,14 @@ export default function HomePage() {
       </section>
 
       {/* Band 7: Happy Customers (Testimonials Carousel) */}
-      <section className="mt-6 bg-[#F5F7FA] py-12 md:py-14">
+      <section className="mt-6 border-y border-slate-200/70 bg-gradient-to-b from-[#F8FAFC] to-[#F1F5F9] py-12 md:py-16">
         <div className="mx-auto max-w-[1400px] px-4">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#111111] sm:text-3xl">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0284C7]">
+                Verified Aquarium Deliveries
+              </span>
+              <h2 className="mt-0.5 font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
                 Happy Customers
               </h2>
               <p className="mt-1 text-sm text-slate-600">
@@ -305,9 +316,9 @@ export default function HomePage() {
             </div>
             <Link
               href="/about-us#reviews"
-              className="inline-flex items-center gap-1 text-sm font-bold text-[#1E3A8A] hover:underline"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#1E3A8A] shadow-2xs transition hover:border-[#1E3A8A] hover:bg-[#1E3A8A] hover:text-white"
             >
-              See All Reviews <ArrowRight className="h-4 w-4" />
+              See All Reviews <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
@@ -315,17 +326,22 @@ export default function HomePage() {
             {HAPPY_CUSTOMERS.slice(0, 3).map((t) => (
               <div
                 key={t.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
                 <div>
-                  <h3 className="font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
-                    &ldquo;{t.title}&rdquo;
+                  <span className="font-[family-name:var(--font-outfit)] text-3xl leading-none text-sky-400">
+                    &ldquo;
+                  </span>
+                  <h3 className="mt-1 font-[family-name:var(--font-outfit)] text-base font-bold text-[#0F172A]">
+                    {t.title}
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{t.quote}</p>
                 </div>
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
-                  <span className="font-bold text-[#111111]">{t.author}</span>
-                  <span className="font-bold text-[#DC2626]">{t.city}</span>
+                  <span className="font-bold text-[#0F172A]">{t.author}</span>
+                  <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-bold text-[#DC2626]">
+                    {t.city}
+                  </span>
                 </div>
               </div>
             ))}
@@ -343,23 +359,23 @@ export default function HomePage() {
       />
 
       {/* Band 9: MBO Ocean Promise / Trust Section */}
-      <section className="border-t border-slate-100 bg-white py-12">
+      <section className="border-t border-slate-100 bg-gradient-to-b from-white to-[#F8FAFC] py-12 md:py-14">
         <div className="mx-auto max-w-[1400px] px-4">
           <div className="mb-8 text-center">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#1E3A8A]">
+            <span className="inline-block rounded-full bg-sky-50 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-widest text-[#0284C7]">
               The MBO Ocean Promise
             </span>
-            <h2 className="mt-1 font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#111111] sm:text-3xl">
+            <h2 className="mt-2 font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
               Why Hobbyists &amp; Wholesalers Trust MBO
             </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-[#F5F7FA] p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F172A] text-white">
+            <div className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-lg">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] text-white shadow-sm">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
+              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#0F172A]">
                 Healthy Farm-Conditioned Livestock
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
@@ -367,11 +383,11 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F5F7FA] p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1E3A8A] text-white">
+            <div className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-lg">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1E3A8A] to-[#0284C7] text-white shadow-sm">
                 <PackageCheck className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
+              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#0F172A]">
                 Insulated Oxygenated Live Packaging
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
@@ -379,11 +395,11 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F5F7FA] p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#111111] text-white">
+            <div className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-200 hover:shadow-lg">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-800 to-[#0F172A] text-white shadow-sm">
                 <Truck className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
+              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#0F172A]">
                 Chargeable Pan-India Express Delivery
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
@@ -391,11 +407,11 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F5F7FA] p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#16A34A] text-white">
+            <div className="group rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#16A34A] to-[#15803D] text-white shadow-sm">
                 <MessageCircle className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
+              <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#0F172A]">
                 WhatsApp Expert Support ({STORE_INFO.phoneRaw})
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">

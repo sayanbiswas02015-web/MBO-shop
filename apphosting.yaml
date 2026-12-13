@@ -1,0 +1,61 @@
+# Firebase App Hosting configuration for MBO Aquarium (mbo-aquarium)
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+
+env:
+  - variable: ADMIN_SEED_EMAIL
+    value: themysteryandbeautyoftheocean@gmail.com
+    availability:
+      - RUNTIME
+  - variable: ADMIN_SEED_USERNAME
+    value: mboadmin
+    availability:
+      - RUNTIME
+  - variable: ADMIN_PASSWORD_IMMUTABLE
+    value: "true"
+    availability:
+      - RUNTIME
+  - variable: ADMIN_SESSION_IDLE_MINUTES
+    value: "30"
+    availability:
+      - RUNTIME
+  - variable: WHATSAPP_OWNER_PHONE
+    value: "918240087372"
+    availability:
+      - RUNTIME
+  - variable: WHATSAPP_TEMPLATE_NAME
+    value: mbo_new_order_alert
+    availability:
+      - RUNTIME
+  - variable: WHATSAPP_TEMPLATE_LANG
+    value: en
+    availability:
+      - RUNTIME
+  - variable: SMTP_PORT
+    value: "587"
+    availability:
+      - RUNTIME
+  - variable: SMTP_FROM
+    value: "MBO Security <themysteryandbeautyoftheocean@gmail.com>"
+    availability:
+      - RUNTIME
+  - variable: RAZORPAY_KEY_ID
+    secret: RAZORPAY_KEY_ID
+    availability:
+      - RUNTIME
+  - variable: RAZORPAY_KEY_SECRET
+    secret: RAZORPAY_KEY_SECRET
+    availability:
+      - RUNTIME
+  - variable: ADMIN_SESSION_SECRET
+    secret: ADMIN_SESSION_SECRET
+    availability:
+      - RUNTIME
+  - variable: ADMIN_SEED_PASSWORD
+    secret: ADMIN_SEED_PASSWORD
+    availability:
+      - RUNTIME

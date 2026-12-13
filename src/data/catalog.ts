@@ -1,4 +1,4 @@
-import { Category, OrderRecord, Product } from "@/types/store";
+import type { Category, OrderRecord, Product } from "@/types/store";
 
 export const CATEGORIES: Category[] = [
   {

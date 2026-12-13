@@ -2,14 +2,20 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, Mail, MapPin, Phone, User } from "lucide-react";
 import FacebookIcon from "./FacebookIcon";
 import { STORE_INFO } from "@/data/policies";
 import { useStore } from "@/context/StoreContext";
 
 export default function Footer() {
+  const pathname = usePathname();
   const { showToast } = useStore();
   const [email, setEmail] = useState("");
+
+  if (pathname.startsWith("/mbo-control")) {
+    return null;
+  }
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,16 +28,18 @@ export default function Footer() {
   };
 
   return (
-    <footer className="border-t border-slate-200 bg-[#F5F7FA] pb-20 text-slate-700 md:pb-0">
+    <footer className="relative overflow-hidden border-t border-slate-200/80 bg-gradient-to-b from-[#F8FAFC] to-[#EEF3F9] pb-20 text-slate-700 md:pb-0">
       <div className="mx-auto max-w-[1400px] px-4 py-12 md:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Col 1: Brand & Contact */}
           <div className="space-y-4">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] text-xs font-extrabold text-white">
-                  MBO
-                </span>
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={STORE_INFO.logoUrl}
+                  alt="MBO Aquarium Shop Logo"
+                  className="h-10 w-14 shrink-0 rounded-lg border border-slate-200 object-cover shadow-sm"
+                />
                 <span className="font-[family-name:var(--font-outfit)] text-base font-extrabold text-[#0F172A]">
                   THE MYSTERY &amp; BEAUTY OF THE OCEAN
                 </span>
@@ -42,6 +50,13 @@ export default function Footer() {
             </div>
 
             <div className="space-y-2.5 text-sm">
+              <div className="flex items-center gap-2.5">
+                <User className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <p className="text-xs font-bold text-[#0F172A]">
+                  Owner: {STORE_INFO.ownerName}
+                </p>
+              </div>
+
               <div className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
                 <div>
@@ -162,11 +177,6 @@ export default function Footer() {
                   Contact Us
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" className="font-semibold text-[#1E3A8A] hover:underline">
-                  Store Admin Panel
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -201,16 +211,16 @@ export default function Footer() {
       </div>
 
       {/* Bottom Copyright & Payment Icons */}
-      <div className="border-t border-slate-200 bg-white">
+      <div className="border-t border-slate-200/80 bg-white/80 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-4 text-xs text-slate-600 sm:flex-row">
-          <p className="text-center sm:text-left">
+          <p className="text-center font-medium sm:text-left">
             &copy; 2026 THE MYSTERY &amp; BEAUTY OF THE OCEAN (MBO). All Rights Reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {["UPI", "VISA", "Mastercard", "RuPay", "NetBanking"].map((method) => (
+            {["UPI QR", "VISA", "Mastercard", "RuPay", "NetBanking"].map((method) => (
               <span
                 key={method}
-                className="rounded border border-slate-200 bg-[#F5F7FA] px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-700"
+                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-[10px] font-bold tracking-wider text-slate-700 shadow-2xs"
               >
                 {method}
               </span>

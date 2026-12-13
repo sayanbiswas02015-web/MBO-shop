@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   title: "THE MYSTERY & BEAUTY OF THE OCEAN (MBO) | A World of Underwater Wonders",
   description:
     "Retail & Wholesale Aquarium Shop in Kanchrapara, West Bengal offering healthy farm-conditioned ornamental fish, dwarf shrimp, snails, crayfish, aquatic plants, fish food & supplies across India with chargeable insulated live packaging.",
+  icons: {
+    icon: "/images/mbo-logo.jpg",
+  },
 };
 
 export default function RootLayout({
@@ -30,8 +33,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${outfit.variable} ${manrope.variable}`}>
-      <body className="min-h-screen bg-white text-[#111111] antialiased">
+    <html
+      lang="en"
+      className={`${outfit.variable} ${manrope.variable}`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen bg-white text-[#111111] antialiased"
+        suppressHydrationWarning
+      >
         <StoreProvider>
           <div className="flex min-h-screen flex-col">
             <Header />

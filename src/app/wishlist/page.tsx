@@ -4,10 +4,11 @@ import React from "react";
 import Link from "next/link";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import CustomerLoginGate from "@/components/CustomerLoginGate";
 import { formatINR } from "@/data/catalog";
 
 export default function WishlistPage() {
-  const { wishlist, toggleWishlist, addToCart, getProduct } = useStore();
+  const { user, authChecked, wishlist, toggleWishlist, addToCart, getProduct } = useStore();
   const items = wishlist.map((id) => getProduct(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
@@ -15,7 +16,7 @@ export default function WishlistPage() {
       <div className="border-b border-slate-100 bg-[#F5F7FA]">
         <div className="mx-auto max-w-[1400px] px-4 py-6">
           <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
-            My Wishlist ({items.length})
+            My Wishlist ({user ? items.length : 0})
           </h1>
           <p className="mt-1 text-xs text-slate-500">
             Save your favorite ornamental fish, shrimp &amp; planted tank selections for your next order.
@@ -24,7 +25,15 @@ export default function WishlistPage() {
       </div>
 
       <div className="mx-auto max-w-[1400px] px-4 py-8">
-        {items.length === 0 ? (
+        {!authChecked ? (
+          <div className="py-12 text-center text-xs text-slate-500">Checking account session...</div>
+        ) : !user ? (
+          <CustomerLoginGate
+            title="Customer Login Required"
+            description="Please sign in or create an MBO customer account to save products and view your wishlist."
+            nextPath="/wishlist"
+          />
+        ) : items.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-[#F5F7FA] p-12 text-center">
             <Heart className="mx-auto h-10 w-10 text-slate-400" />
             <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-[#111111]">

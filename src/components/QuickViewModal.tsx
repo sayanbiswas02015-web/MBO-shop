@@ -1,13 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Heart, ShoppingBag, X } from "lucide-react";
+import { CheckCircle2, Heart, Play, ShoppingBag, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { discountPercent, formatINR } from "@/data/catalog";
+import ProductVideoPlayer from "./ProductVideoPlayer";
 
 export default function QuickViewModal() {
   const { quickViewProduct, closeQuickView, addToCart, toggleWishlist, isInWishlist } = useStore();
+  const [showVideo, setShowVideo] = useState(false);
+
+  useEffect(() => {
+    setShowVideo(false);
+  }, [quickViewProduct?.id]);
+
   if (!quickViewProduct) return null;
 
   const p = quickViewProduct;
@@ -16,9 +23,9 @@ export default function QuickViewModal() {
   const soldOut = p.stock <= 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
       <div className="fixed inset-0" onClick={closeQuickView} />
-      <div className="relative z-10 grid w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl md:grid-cols-2">
+      <div className="animate-modal-pop relative z-10 grid max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200/80 bg-white shadow-2xl md:grid-cols-2 md:overflow-hidden">
         <button
           type="button"
           onClick={closeQuickView}
@@ -28,8 +35,28 @@ export default function QuickViewModal() {
           <X className="h-4 w-4" />
         </button>
 
-        <div className="aspect-[2/3] w-full bg-slate-100">
-          <img src={p.images[0]} alt={p.name} className="h-full w-full object-cover" />
+        <div className="relative aspect-[4/3] w-full bg-slate-100 md:aspect-[2/3]">
+          {showVideo && p.videoUrl ? (
+            <ProductVideoPlayer
+              url={p.videoUrl}
+              title={p.name}
+              poster={p.images[0]}
+              className="h-full w-full"
+              autoPlay
+            />
+          ) : (
+            <img src={p.images[0]} alt={p.name} className="h-full w-full object-cover" />
+          )}
+          {p.videoUrl && (
+            <button
+              type="button"
+              onClick={() => setShowVideo((v) => !v)}
+              className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F172A]/90 px-3 py-1.5 text-[11px] font-bold text-white shadow-md backdrop-blur-sm transition hover:bg-[#1E3A8A]"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              {showVideo ? "View Photo" : "Watch Video"}
+            </button>
+          )}
         </div>
 
         <div className="flex flex-col justify-between p-6">

@@ -8,6 +8,7 @@ import { formatINR } from "@/data/catalog";
 
 export default function CartDrawer() {
   const {
+    user,
     products,
     getProduct,
     cart,
@@ -28,10 +29,10 @@ export default function CartDrawer() {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-[1px]" onClick={closeCartDrawer} />
+      <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs" onClick={closeCartDrawer} />
       <aside
         aria-label="Shopping Cart Drawer"
-        className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+        className="animate-drawer-in relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
@@ -51,17 +52,36 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        {/* Chargeable Shipping Banner */}
-        <div className="flex items-center gap-2 border-b border-slate-100 bg-[#F5F7FA] px-5 py-2.5 text-xs text-slate-700">
-          <Truck className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+        {/* Delivery Notice Banner */}
+        <div className="flex items-center gap-2 border-b border-red-200 bg-red-50 px-5 py-2.5 text-xs font-semibold text-[#DC2626]">
+          <Truck className="h-4 w-4 shrink-0 text-[#DC2626]" />
           <span>
-            <strong>Chargeable Delivery:</strong> Insulated oxygenated packaging calculated by State/PIN at checkout.
+            Delivery charges will apply and will be informed before order confirmation (Max delivery: 7 days).
           </span>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {cart.length === 0 ? (
+          {!user ? (
+            <div className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F5F7FA] text-slate-400">
+                <ShoppingBag className="h-8 w-8" />
+              </div>
+              <p className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[#111111]">
+                Customer Login Required
+              </p>
+              <p className="mt-1 max-w-xs text-xs text-slate-500">
+                Sign in or create an MBO account to add products to your cart and place orders.
+              </p>
+              <Link
+                href="/my-account?next=%2Fcart"
+                onClick={closeCartDrawer}
+                className="mt-5 rounded-lg bg-[#111111] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#1E3A8A]"
+              >
+                Sign In / Register
+              </Link>
+            </div>
+          ) : cart.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F5F7FA] text-slate-400">
                 <ShoppingBag className="h-8 w-8" />
@@ -85,8 +105,13 @@ export default function CartDrawer() {
               {cart.map((item) => {
                 const product = getProduct(item.productId);
                 if (!product) return null;
+                const chosenVar = item.variationId
+                  ? product.variations?.find((v) => v.id === item.variationId)
+                  : undefined;
+                const unitPrice = chosenVar ? chosenVar.sellingPrice : product.salePrice;
+                const rowKey = `${item.productId}-${item.variationId || "base"}`;
                 return (
-                  <li key={item.productId} className="flex gap-3.5 py-4">
+                  <li key={rowKey} className="flex gap-3.5 py-4">
                     <Link
                       href={`/product/${product.slug}`}
                       onClick={closeCartDrawer}
@@ -107,13 +132,17 @@ export default function CartDrawer() {
                         >
                           {product.name}
                         </Link>
-                        <p className="mt-0.5 text-[11px] text-slate-500">{product.unitLabel}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          {chosenVar ? chosenVar.label : item.variationLabel || product.unitLabel}
+                        </p>
                       </div>
                       <div className="mt-2 flex items-center justify-between">
                         <div className="inline-flex items-center rounded-lg border border-slate-200">
                           <button
                             type="button"
-                            onClick={() => updateCartQty(item.productId, item.quantity - 1)}
+                            onClick={() =>
+                              updateCartQty(item.productId, item.quantity - 1, item.variationId)
+                            }
                             aria-label="Decrease quantity"
                             className="p-1.5 text-slate-600 hover:bg-slate-100"
                           >
@@ -122,7 +151,9 @@ export default function CartDrawer() {
                           <span className="px-2.5 text-xs font-bold">{item.quantity}</span>
                           <button
                             type="button"
-                            onClick={() => updateCartQty(item.productId, item.quantity + 1)}
+                            onClick={() =>
+                              updateCartQty(item.productId, item.quantity + 1, item.variationId)
+                            }
                             aria-label="Increase quantity"
                             className="p-1.5 text-slate-600 hover:bg-slate-100"
                           >
@@ -132,11 +163,11 @@ export default function CartDrawer() {
 
                         <div className="flex items-center gap-2.5">
                           <span className="text-sm font-bold text-[#111111]">
-                            {formatINR(product.salePrice * item.quantity)}
+                            {formatINR(unitPrice * item.quantity)}
                           </span>
                           <button
                             type="button"
-                            onClick={() => removeFromCart(item.productId)}
+                            onClick={() => removeFromCart(item.productId, item.variationId)}
                             aria-label={`Remove ${product.name}`}
                             className="text-slate-400 transition hover:text-[#DC2626]"
                           >
@@ -208,9 +239,9 @@ export default function CartDrawer() {
             </div>
           </div>
 
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
-            Shipping: Calculated at checkout (Chargeable)
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[#DC2626]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#DC2626]" />
+            Delivery charges apply &amp; will be informed before confirmation. No minimum order amount.
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-3">

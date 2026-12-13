@@ -34,9 +34,9 @@ export default function SearchModal() {
   if (!isSearchOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-16 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 px-4 pt-16 backdrop-blur-xs">
       <div className="fixed inset-0" onClick={closeSearch} />
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="animate-modal-pop relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl">
         <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3.5">
           <Search className="h-5 w-5 text-slate-400" />
           <input

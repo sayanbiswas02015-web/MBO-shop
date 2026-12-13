@@ -1,11 +1,9 @@
 import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ShopView from "@/components/ShopView";
-import { CATEGORIES, getCategoryBySlug } from "@/data/catalog";
+import { listCategories } from "@/lib/store-service";
 
-export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ slug: c.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CategoryPage({
   params,
@@ -13,7 +11,8 @@ export default async function CategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const cat = getCategoryBySlug(slug);
+  const categories = listCategories(false);
+  const cat = categories.find((c) => c.slug === slug);
   if (!cat) {
     notFound();
   }

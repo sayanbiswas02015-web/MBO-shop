@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Fish, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { ArrowUpRight, Fish, MapPin, ShieldCheck, Truck, User } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { HAPPY_CUSTOMERS } from "@/data/catalog";
 import { STORE_INFO } from "@/data/policies";
@@ -83,6 +83,12 @@ export default function AboutUsPage() {
             Visit Our Kanchrapara Store &amp; Join Our Community
           </h2>
           <div className="mt-4 space-y-3 text-sm text-slate-700">
+            <p className="flex items-center gap-2.5">
+              <User className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+              <span>
+                <strong>Owner:</strong> {STORE_INFO.ownerName}
+              </span>
+            </p>
             <p className="flex items-start gap-2.5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
               <span>{STORE_INFO.address}</span>

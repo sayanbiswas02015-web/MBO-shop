@@ -39,24 +39,24 @@ export const FAQ_GROUPS: FAQGroup[] = [
     title: "Payment & Chargeable Delivery",
     items: [
       {
-        question: "Why is shipping chargeable on MBO orders?",
+        question: "Why are delivery charges informed over a phone call?",
         answer:
-          "We never hide shipping costs inside inflated fish prices or rely on slow, uninsulated surface couriers. All orders carry a transparent, chargeable shipping fee based on your State/PIN code, covering express air/priority courier and triple-layered oxygenated thermocol insulation.",
+          "We pack every aquarium order carefully using oxygenated thermocol boxes and custom cushioning based on livestock size and distance. Delivery charges apply and are confirmed with you over a phone call before final order confirmation — no minimum order amount is required.",
       },
       {
-        question: "When are live fish and plants dispatched?",
+        question: "What is the maximum delivery time for MBO orders?",
         answer:
-          "Live animals and aquatic plants are dispatched Monday through Thursday only. We hold weekend-adjacent orders until Monday so livestock is never stranded in courier hubs over Sunday.",
+          "Live animals and aquatic plants are dispatched Monday through Thursday after a 48-hour quarantine check, with a maximum delivery time of 7 days from order confirmation.",
       },
       {
-        question: "Is Cash on Delivery (COD) available for live fish?",
+        question: "What payment methods are accepted (including Pay by QR & COD)?",
         answer:
-          "No. Per our strict Live Livestock Policy, all orders containing live fish, shrimp, snails, crayfish, or aquatic plants require 100% prepaid payment (UPI, Cards, NetBanking) so courier delays or refusals never endanger living creatures.",
+          "We accept Pay by BharatPe UPI QR Code (BHARATPE2E0V0J6X4F58370@unitype · SOURAV PAUL), UPI (GPay, PhonePe, Paytm, BHIM), Credit/Debit Cards, NetBanking, and Cash on Delivery (COD — requires 50% advance via UPI QR, with the remaining 50% and delivery charges collected before shipment). All payments are verified on our server before order placement.",
       },
       {
-        question: "How much is the chargeable shipping rate to my PIN code?",
+        question: "What is the delivery radius for MBO orders?",
         answer:
-          "Local Kanchrapara (743xxx) dispatches start at ₹99, West Bengal at ₹149, East & Metro zones at ₹249–₹299, and pan-India Express Insulated Live Boxes range between ₹299–₹399. Use the Cart Totals calculator with your State and 6-digit PIN code for the exact fee.",
+          "We deliver across PIN codes within 30 km of Milannagar, Rathtala, Kanchrapara (PIN 743145). Delivery charges are discussed and informed before order confirmation.",
       },
     ],
   },
@@ -87,6 +87,8 @@ export const STORE_INFO = {
   brandFull: "THE MYSTERY & BEAUTY OF THE OCEAN (MBO)",
   brandShort: "MBO",
   brandSub: "The Mystery & Beauty of the Ocean",
+  ownerName: "SOURAV PAUL",
+  logoUrl: "/images/mbo-logo.jpg",
   tagline: "A world of underwater wonders",
   phoneDisplay: "+91 8240087372",
   phoneRaw: "8240087372",
@@ -100,4 +102,10 @@ export const STORE_INFO = {
   hours: "Monday – Sunday: 10:00 AM – 8:30 PM IST (Live Dispatch: Mon–Thu)",
   marqueeText:
     "LIVE ARRIVAL GUARANTEE · CHARGEABLE PAN-INDIA SHIPPING · SAFE INSULATED PACKAGING · MON–THU LIVE DISPATCH · WHOLESALE ORDERS AVAILABLE",
+};
+
+export const PAYMENT_UPI_CONFIG = {
+  upiId: "BHARATPE2E0V0J6X4F58370@unitype",
+  merchantName: "SOURAV PAUL",
+  providerLabel: "BharatPe · BHIM UPI",
 };

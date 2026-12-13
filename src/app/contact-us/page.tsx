@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import FacebookIcon from "@/components/FacebookIcon";
 import { STORE_INFO } from "@/data/policies";
 import { useStore } from "@/context/StoreContext";
@@ -51,6 +51,14 @@ export default function ContactUsPage() {
             </div>
 
             <div className="space-y-4 text-sm">
+              <div className="flex items-start gap-3">
+                <User className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" />
+                <div>
+                  <div className="text-xs font-bold uppercase text-slate-400">Owner</div>
+                  <p className="font-bold text-[#0F172A]">{STORE_INFO.ownerName}</p>
+                </div>
+              </div>
+
               <div className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" />
                 <div>
